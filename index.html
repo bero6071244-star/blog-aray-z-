@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Gelişmiş Blog Arayüzü</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(135deg,#74b9ff,#a29bfe);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    transition:0.3s;
+}
+
+h1{
+    color:white;
+    margin-top:20px;
+}
+
+/* TOP BAR */
+
+.topbar{
+    margin-top:10px;
+    display:flex;
+    gap:10px;
+}
+
+.topbar input{
+    padding:8px;
+    border-radius:10px;
+    border:none;
+    width:200px;
+}
+
+/* COUNTER */
+
+.counter{
+    color:white;
+    margin-top:10px;
+}
+
+/* CONTAINER */
+
+.container{
+    width:90%;
+    max-width:650px;
+    margin-top:20px;
+}
+
+/* FORM */
+
+.form{
+    background:white;
+    padding:15px;
+    border-radius:15px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+
+input, textarea{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:10px;
+    border:1px solid #ccc;
+}
+
+button{
+    margin-top:10px;
+    width:100%;
+    padding:10px;
+    border:none;
+    border-radius:10px;
+    background:#6c5ce7;
+    color:white;
+    cursor:pointer;
+}
+
+/* POST */
+
+.post{
+    background:white;
+    margin-top:15px;
+    padding:15px;
+    border-radius:15px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+
+.post small{
+    color:gray;
+}
+
+.tags{
+    margin-top:5px;
+    font-size:12px;
+    color:#0984e3;
+}
+
+.actions{
+    margin-top:10px;
+    display:flex;
+    gap:10px;
+}
+
+.actions button{
+    flex:1;
+    font-size:12px;
+    padding:6px;
+}
+
+.like{
+    background:#00b894;
+}
+
+.delete{
+    background:#d63031;
+}
+
+/* COMMENTS */
+
+.commentBox{
+    margin-top:10px;
+}
+
+.commentBox input{
+    width:70%;
+}
+
+.commentBox button{
+    width:28%;
+    margin-left:2%;
+}
+
+.comment{
+    font-size:12px;
+    margin-top:5px;
+    background:#f1f2f6;
+    padding:5px;
+    border-radius:8px;
+}
+
+/* DARK MODE */
+
+body.dark{
+    background:linear-gradient(135deg,#1e1e1e,#111);
+}
+
+body.dark .form,
+body.dark .post{
+    background:#2b2b2b;
+    color:white;
+}
+
+body.dark input,
+body.dark textarea{
+    background:#444;
+    color:white;
+    border:1px solid #666;
+}
+
+body.dark .comment{
+    background:#444;
+    color:white;
+}
+
+/* BUTTON */
+
+.themeBtn{
+    padding:8px 12px;
+    background:#2d3436;
+    border-radius:10px;
+    border:none;
+    color:white;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>📝 Gelişmiş Blog Arayüzü</h1>
+
+<div class="topbar">
+
+    <input type="text" id="search" placeholder="🔍 Ara..." oninput="renderAll()">
+
+    <button class="themeBtn" onclick="toggleDark()">🌙</button>
+
+</div>
+
+<div class="counter" id="counter">Toplam yazı: 0</div>
+
+<div class="container">
+
+    <!-- FORM -->
+
+    <div class="form">
+
+        <input type="text" id="title" placeholder="Başlık">
+
+        <input type="text" id="tags" placeholder="Etiket (örn: okul,kod)">
+
+        <textarea id="content" rows="4" placeholder="İçerik"></textarea>
+
+        <button onclick="addPost()">Paylaş</button>
+
+    </div>
+
+    <!-- POSTLAR -->
+
+    <div id="posts"></div>
+
+</div>
+
+<script>
+
+let posts = [];
+
+/* YÜKLE */
+
+window.onload = function(){
+
+    posts = JSON.parse(localStorage.getItem("posts")) || [];
+
+    renderAll();
+
+    if(localStorage.getItem("theme")==="dark"){
+        document.body.classList.add("dark");
+    }
+
+}
+
+/* POST EKLE */
+
+function addPost(){
+
+    let title = document.getElementById("title").value;
+    let content = document.getElementById("content").value;
+    let tags = document.getElementById("tags").value;
+
+    if(title==="" || content==="") return;
+
+    let post = {
+        title,
+        content,
+        tags,
+        date:new Date().toLocaleString(),
+        likes:0,
+        comments:[]
+    };
+
+    posts.unshift(post);
+
+    save();
+    renderAll();
+
+}
+
+/* RENDER */
+
+function renderAll(){
+
+    let search = document.getElementById("search").value.toLowerCase();
+
+    let container = document.getElementById("posts");
+    container.innerHTML = "";
+
+    let filtered = posts.filter(p =>
+        p.title.toLowerCase().includes(search)
+    );
+
+    document.getElementById("counter").innerText =
+    "Toplam yazı: " + filtered.length;
+
+    filtered.forEach((p,index)=>{
+
+        let div = document.createElement("div");
+        div.className = "post";
+
+        div.innerHTML = `
+            <h3>${p.title}</h3>
+            <p>${p.content}</p>
+
+            <div class="tags">🏷 ${p.tags}</div>
+            <small>🕒 ${p.date}</small>
+
+            <div class="actions">
+                <button class="like" onclick="like(${index})">❤️ ${p.likes}</button>
+                <button class="delete" onclick="del(${index})">🗑 Sil</button>
+            </div>
+
+            <div class="commentBox">
+                <input id="c${index}" placeholder="Yorum...">
+                <button onclick="addComment(${index})">Yorum</button>
+            </div>
+
+            <div id="comments${index}">
+                ${renderComments(p.comments)}
+            </div>
+        `;
+
+        container.appendChild(div);
+
+    });
+
+}
+
+/* YORUM */
+
+function addComment(i){
+
+    let input = document.getElementById("c"+i);
+    if(input.value==="") return;
+
+    posts[i].comments.push(input.value);
+    input.value="";
+
+    save();
+    renderAll();
+
+}
+
+function renderComments(comments){
+
+    return comments.map(c =>
+        `<div class="comment">💬 ${c}</div>`
+    ).join("");
+
+}
+
+/* LIKE */
+
+function like(i){
+    posts[i].likes++;
+    save();
+    renderAll();
+}
+
+/* SİL */
+
+function del(i){
+    posts.splice(i,1);
+    save();
+    renderAll();
+}
+
+/* LOCAL STORAGE */
+
+function save(){
+    localStorage.setItem("posts",JSON.stringify(posts));
+}
+
+/* DARK MODE */
+
+function toggleDark(){
+
+    document.body.classList.toggle("dark");
+
+    localStorage.setItem(
+    "theme",
+    document.body.classList.contains("dark") ? "dark":"light"
+    );
+
+}
+
+</script>
+
+</body>
+</html>
